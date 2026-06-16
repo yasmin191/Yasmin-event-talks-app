@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer & Social Share</title>
+    <meta name="description" content="Explore and search the latest BigQuery release notes and instantly compose and share updates on X (Twitter) using a beautiful dashboard.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dark-theme">
+    <!-- Background Gradients for Glassmorphism depth -->
+    <div class="bg-gradient-blob blob-1"></div>
+    <div class="bg-gradient-blob blob-2"></div>
+    <div class="bg-gradient-blob blob-3"></div>
+
+    <div class="app-container">
+        <!-- Navigation Header -->
+        <header class="app-header">
+            <div class="logo-container">
+                <!-- BigQuery / Google Cloud style logo -->
+                <svg class="bq-logo" viewBox="0 0 24 24" width="32" height="32">
+                    <path fill="#4285F4" d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95C8.08 7.14 9.94 6 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11c1.56.1 2.78 1.41 2.78 2.96 0 1.65-1.35 3-3 3z"/>
+                    <path fill="#EA4335" d="M12 8l-4 4h3v4h2v-4h3z"/>
+                </svg>
+                <div class="brand-details">
+                    <h1 class="brand-title">BigQuery Release Explorer</h1>
+                    <p class="brand-subtitle">Track, filter, and share Google Cloud BigQuery updates</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span id="last-updated-text" class="last-updated">Checking feed...</span>
+                <button id="refresh-button" class="btn btn-primary btn-refresh" aria-label="Refresh release notes">
+                    <svg class="icon icon-spinner" viewBox="0 0 24 24" width="18" height="18">
+                        <path fill="currentColor" d="M12,4V2A10,10 0 0,0 2,12H4A8,8 0 0,1 12,4Z"/>
+                    </svg>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Layout -->
+        <main class="dashboard-grid">
+            <!-- Left Pane: Release Notes Timeline & Search -->
+            <section class="timeline-pane">
+                <!-- Toolbar for filters, search and statistics -->
+                <div class="toolbar-card">
+                    <div class="search-box">
+                        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18">
+                            <path fill="currentColor" d="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"/>
+                        </svg>
+                        <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, SQL, JSON)..." aria-label="Search release notes">
+                        <button id="clear-search-btn" class="clear-search-btn" style="display: none;" aria-label="Clear search">
+                            <svg viewBox="0 0 24 24" width="16" height="16">
+                                <path fill="currentColor" d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/>
+                            </svg>
+                        </button>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <span class="filter-label">Filter by type:</span>
+                        <div class="filter-tags" id="category-filters">
+                            <button class="filter-tag active" data-category="ALL" id="filter-all">All</button>
+                            <button class="filter-tag" data-category="Feature" id="filter-feature">
+                                <span class="indicator feature"></span>Features
+                            </button>
+                            <button class="filter-tag" data-category="Issue" id="filter-issue">
+                                <span class="indicator issue"></span>Issues
+                            </button>
+                            <button class="filter-tag" data-category="Changed" id="filter-changed">
+                                <span class="indicator changed"></span>Changes
+                            </button>
+                            <button class="filter-tag" data-category="Deprecation" id="filter-deprecation">
+                                <span class="indicator deprecation"></span>Deprecations
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline Feed Container -->
+                <div class="timeline-container" id="timeline-container">
+                    <!-- Shimmer / Loading Skeleton -->
+                    <div class="skeleton-loader">
+                        <div class="skeleton-date-block"></div>
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-date-block"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Pane: Tweet Draft Customizer -->
+            <section class="tweet-pane">
+                <div class="tweet-customizer-card sticky-card" id="tweet-customizer">
+                    <!-- Empty State (No Update Selected) -->
+                    <div class="tweet-empty-state" id="tweet-empty-state">
+                        <div class="tweet-empty-icon">
+                            <svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor">
+                                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                            </svg>
+                        </div>
+                        <h3>Tweet Generator</h3>
+                        <p>Select any release note card on the left to customize and post it on X / Twitter.</p>
+                        <div class="tips-box">
+                            <h4>Quick Tips:</h4>
+                            <ul>
+                                <li>Click a card to load it into the post builder</li>
+                                <li>The post will automatically include the correct release date, type, and source link!</li>
+                                <li>You can edit the text directly in the preview before sharing</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Active Share Panel -->
+                    <div class="tweet-active-state" id="tweet-active-state" style="display: none;">
+                        <div class="panel-header">
+                            <h3 class="panel-title">Post Preview</h3>
+                            <button id="deselect-card-btn" class="btn-text" aria-label="Cancel selection">Clear Selection</button>
+                        </div>
+
+                        <!-- Mock X Post Layout -->
+                        <div class="mock-x-post">
+                            <div class="mock-x-header">
+                                <div class="mock-x-avatar-container">
+                                    <div class="mock-x-avatar">
+                                        <svg viewBox="0 0 24 24" width="22" height="22" fill="#fff">
+                                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <div class="mock-x-user-meta">
+                                    <span class="mock-x-name">BigQuery Releases</span>
+                                    <span class="mock-x-handle">@BigQueryNotes</span>
+                                </div>
+                                <span class="mock-x-badge">Draft</span>
+                            </div>
+                            
+                            <!-- Textarea for editing the draft -->
+                            <div class="mock-x-body">
+                                <textarea id="tweet-textarea" rows="8" placeholder="What's happening?" aria-label="Tweet text edit area"></textarea>
+                            </div>
+                            
+                            <!-- Mock Post footer with char progress and actions -->
+                            <div class="mock-x-footer">
+                                <div class="char-count-container">
+                                    <!-- Dynamic Progress Ring for Character Count -->
+                                    <svg class="progress-ring" width="36" height="36">
+                                        <circle class="progress-ring__bg" stroke="rgba(255,255,255,0.1)" stroke-width="3" fill="transparent" r="12" cx="18" cy="18"/>
+                                        <circle id="char-progress-bar" class="progress-ring__bar" stroke="#1d9bf0" stroke-width="3" fill="transparent" r="12" cx="18" cy="18" stroke-dasharray="75.39" stroke-dashoffset="75.39"/>
+                                    </svg>
+                                    <span id="char-count-text" class="char-counter">0 / 280</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panel Buttons -->
+                        <div class="panel-buttons">
+                            <button id="copy-tweet-btn" class="btn btn-secondary flex-1" aria-label="Copy post text to clipboard">
+                                <svg class="btn-icon" viewBox="0 0 24 24" width="18" height="18">
+                                    <path fill="currentColor" d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/>
+                                </svg>
+                                <span id="copy-btn-text">Copy Post</span>
+                            </button>
+                            <button id="share-tweet-btn" class="btn btn-accent flex-1" aria-label="Post to X Twitter">
+                                <svg class="btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                                </svg>
+                                <span>Post to X</span>
+                            </button>
+                        </div>
+                        
+                        <div class="share-info">
+                            <p>Clicking "Post to X" will open X (Twitter) in a new tab with your pre-composed text ready to publish.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast-notification" class="toast" role="alert" aria-live="polite">
+        <span id="toast-message">Message here</span>
+    </div>
+
+    <!-- JS Files -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
